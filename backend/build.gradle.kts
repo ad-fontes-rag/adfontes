@@ -60,5 +60,5 @@ val webResources = tasks.register<Sync>("webResources") {
 }
 tasks.bootJar { from(webResources) { into("BOOT-INF/classes") } }
 tasks.test {
-    inputs.dir(rootProject.file("infrastructure/postgres/init"))
+    inputs.dir(rootProject.file("infra/postgres/init"))
 }

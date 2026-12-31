@@ -33,7 +33,7 @@ class InfrastructureTest {
         .withEnv("ADFONTES_DB_PASSWORD", APP)
         .withEnv("ADFONTES_MIGRATION_PASSWORD", MIGRATION)
         .withCopyFileToContainer(
-            MountableFile.forHostPath("../infrastructure/postgres/init/01-roles.sql"),
+            MountableFile.forHostPath("../infra/postgres/init/01-roles.sql"),
             "/docker-entrypoint-initdb.d/01-roles.sql")
         .start();
     properties.add("spring.datasource.url", DB::getJdbcUrl);
