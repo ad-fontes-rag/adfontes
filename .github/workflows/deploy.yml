@@ -57,6 +57,6 @@ jobs:
             ssh -o BatchMode=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes -i "$key" \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$pins" "$ACCOUNT@$HOST" "$@"
           }
-          tar cf - compose.prod.yaml infrastructure/postgres/init/01-roles.sql |
+          tar cf - compose.infra.yaml compose.prod.yaml infrastructure/start-app.sh infrastructure/apisix infrastructure/postgres/init/01-roles.sql |
             remote "mkdir -p $DIR && tar xf - -C $DIR"
           remote "bash -s -- $DIR $DIGEST" < infrastructure/deploy.sh

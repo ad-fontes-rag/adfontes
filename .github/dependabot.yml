@@ -7,7 +7,7 @@ updates:
     directory: /frontend
     schedule: {interval: weekly}
   - package-ecosystem: docker
-    directory: /
+    directories: ["/", "/infrastructure/apisix"]
     schedule: {interval: weekly}
   - package-ecosystem: github-actions
     directory: /

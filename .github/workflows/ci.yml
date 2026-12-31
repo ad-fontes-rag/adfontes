@@ -55,6 +55,7 @@ jobs:
         run: |
           docker buildx build --load --metadata-file "$RUNNER_TEMP/build.json" -t adfontes:verify .
           infrastructure/verify.sh adfontes:verify
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 adfontes-gateway:verify
           docker save adfontes:verify -o "$RUNNER_TEMP/image.tar"
           cd "$RUNNER_TEMP"
           trivy image --input image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1

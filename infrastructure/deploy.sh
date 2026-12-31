@@ -13,18 +13,26 @@ if [[ -f .current ]]; then
   [[ $previous =~ ^sha256:[0-9a-f]{64}$ ]]
 fi
 compose() { docker compose --env-file .env -f compose.prod.yaml "$@"; }
+source infrastructure/start-app.sh
 start() {
   export ADFONTES_IMAGE_DIGEST="$1"
-  compose up -d --wait --wait-timeout 150 &&
-    [[ $(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q app)") == healthy ]]
+  start_app
+}
+prepare() {
+  compose pull app || return 1
+  for service in db gateway; do
+    if [[ -z $(compose ps -q "$service") ]]; then
+      compose up -d --no-recreate --wait --wait-timeout 120 "$service" || return 1
+    fi
+  done
 }
 export ADFONTES_IMAGE_DIGEST="$2"
 compose config -q
-if ! compose pull app db; then
+if ! prepare; then
   if [[ -z $previous ]]; then
-    echo "First pull failed. No previous application digest is available." >&2
+    echo "First preparation failed. No previous application digest is available." >&2
   else
-    echo "Pull failed before changing the running services." >&2
+    echo "Preparation failed before changing the running services." >&2
   fi
   exit 1
 fi

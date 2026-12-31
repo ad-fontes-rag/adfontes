@@ -11,11 +11,12 @@ export ADFONTES_DB_PASSWORD=$(openssl rand -hex 24)
 export ADFONTES_MIGRATION_PASSWORD=$(openssl rand -hex 24)
 export ADFONTES_IMAGE_DIGEST=sha256:$(openssl rand -hex 32)
 export ADFONTES_PORT=0 ADFONTES_DB_PORT=0
+docker compose -f compose.infra.yaml config -q
 docker compose -f compose.prod.yaml config -q
 docker compose -f compose.yaml config -q
 tmp=$(mktemp -d)
-echo "services: {app: {image: $1}}" > "$tmp/test.yaml"
-compose() { docker compose -p "adfontes-test-$$" -f compose.yaml -f "$tmp/test.yaml" "$@"; }
+echo "services: {app: {image: $1}, gateway: {image: ${2:-adfontes-gateway:verify}}}" > "$tmp/test.yaml"
+compose() { docker compose -p "adfontes-test-$$" -f compose.prod.yaml -f "$tmp/test.yaml" "$@"; }
 cleanup() {
   compose down -v
   rm -f "$tmp/test.yaml" "$tmp/index" "$tmp/asset"
@@ -24,10 +25,22 @@ cleanup() {
 }
 trap cleanup EXIT
 compose pull db
-compose up --wait --wait-timeout 160 --no-build --pull never || { compose logs app >&2; exit 1; }
+if [[ $# == 1 ]]; then compose build gateway; fi
+compose up -d --wait --wait-timeout 120 --no-build --pull never db gateway
+source infrastructure/start-app.sh
+infra_state() {
+  docker inspect -f '{{.Id}} {{.State.StartedAt}}' "$(compose ps -q db)" "$(compose ps -q gateway)"
+}
+before=$(infra_state)
+start_app || { compose logs app gateway >&2; exit 1; }
+first=$(compose ps -q app)
+compose rm -sf app
+start_app || { compose logs app gateway >&2; exit 1; }
+test "$first" != "$(compose ps -q app)"
+test "$before" = "$(infra_state)"
 id=$(compose ps -q app)
 test "$(docker inspect -f '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}}' "$id")" = '10001:10001 true'
-base=http://$(compose port app 8080)
+base=http://$(compose port gateway 9080)
 curl -fsS "$base/" -o "$tmp/index"
 grep -q '<title>Ad Fontes</title>' "$tmp/index"
 google-chrome --headless --disable-gpu --user-data-dir="$tmp/chrome" --dump-dom "$base/" > "$tmp/dom"
