@@ -1,0 +1,11 @@
+[versions]
+boot = "4.2.1"
+ai = "2.1.1"
+checkstyle = "14.6.0"
+googleJavaFormat = "2.0.0"
+[libraries]
+archunit = "com.tngtech.archunit:archunit-junit5:1.5.1"
+tika = "org.apache.tika:tika-core:4.3.0"
+[plugins]
+boot = { id = "org.springframework.boot", version.ref = "boot" }
+spotless = { id = "com.diffplug.spotless", version = "8.12.0" }

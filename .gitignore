@@ -1,0 +1,16 @@
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+id_*
+.gradle/
+build/
+node_modules/
+dist/
+data/
+pgdata/
+.idea/
+.vscode/
+*.log

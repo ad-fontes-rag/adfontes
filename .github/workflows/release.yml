@@ -1,0 +1,68 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          n='(0|[1-9][0-9]*)'
+          part="($n|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+          [[ "$GITHUB_REF_NAME" =~ ^v$n\.$n\.$n(-$part(\.$part)*)?$ ]]
+          (( ${#GITHUB_REF_NAME} <= 128 ))
+  verify:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      candidate: true
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/ad-fontes-rag/adfontes
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y skopeo
+      - name: Sign before assigning release tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          digest="sha256:$(cat digest)"
+          [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$digest" = "sha256:$(skopeo inspect --raw oci:candidate | sha256sum | cut -d' ' -f1)"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          endpoint=orgs/ad-fontes-rag/packages/container/adfontes
+          status=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -o package.json -w '%{http_code}' "https://api.github.com/$endpoint")
+          if [[ $status != 404 ]]; then
+            test "$status" = 200
+            jq -e '.visibility == "private"' package.json
+          fi
+          skopeo copy --preserve-digests oci:candidate "docker://$IMAGE:candidate-$GITHUB_RUN_ID"
+          test "$(gh api "$endpoint" --jq .visibility)" = private
+          ref="$IMAGE@$digest"
+          cosign sign --yes "$ref"
+          cosign verify --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" >/dev/null
+          cosign attest --yes --type spdxjson --predicate sbom.json "$ref"
+          cosign attest --yes --type slsaprovenance --predicate provenance.json "$ref"
+          for tag in "$GITHUB_REF_NAME" "$GITHUB_SHA"; do
+            skopeo copy --preserve-digests "docker://$ref" "docker://$IMAGE:$tag"
+          done
+          echo "Verified release \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
