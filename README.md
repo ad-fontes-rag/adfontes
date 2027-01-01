@@ -8,6 +8,8 @@ Ad Fontes means “to the sources.” This Java retrieval-augmented generation (
 
 Under `backend/src/main/java/com/adfontes`, follow the flow `controller → service → repository`. Controllers handle HTTP requests and responses, services coordinate operations, and repositories handle database access. File storage and parsing live in their own services. Use `dto` for request and response data, `model` for document rules, `exception` for application errors and `config` for Spring configuration.
 
+The controller, exception handler, services and repository use abstract methods to show the planned signatures. Implement methods in place, remove `abstract` from the completed class and register it with Spring when ready. No upload endpoints are active.
+
 ## Local development
 
 Install JDK 27, Node 26.15.1 LTS with npm 11.21.3, Docker Engine with Compose v2 and Bash. Testcontainers needs access to a running Docker daemon. The wrapper supplies Gradle 9.9.4. The backend uses Spring Boot 4.2.1 and Spring AI 2.1.1 libraries. Compose runs PostgreSQL 19.0 with pgvector 1.0.0 and Apache APISIX 3.21.0.

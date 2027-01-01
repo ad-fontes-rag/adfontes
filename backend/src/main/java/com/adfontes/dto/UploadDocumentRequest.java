@@ -1,3 +1,5 @@
 package com.adfontes.dto;
 
-public record UploadDocumentRequest() {}
+import org.springframework.web.multipart.MultipartFile;
+
+public record UploadDocumentRequest(MultipartFile file) {}
