@@ -27,6 +27,13 @@ public class DocumentStorageService {
 
   public void delete(UUID documentId, UUID versionId) throws IOException {}
 
+  private Path buildFullPath(UUID documentId, UUID versionId) {
+    return storageRoot
+        .resolve(documentId.toString())
+        .resolve(versionId.toString())
+        .resolve("content");
+  }
+
   @PostConstruct
   private void validatePath() {
     try {
