@@ -8,7 +8,7 @@ Ad Fontes means “to the sources.” This Java retrieval-augmented generation (
 
 Under `backend/src/main/java/com/adfontes`, follow the flow `controller → service → repository`. Controllers handle HTTP requests and responses, services coordinate operations, and repositories handle database access. File storage and parsing live in their own services. Use `dto` for request and response data, `model` for document rules, `exception` for application errors and `config` for Spring configuration.
 
-The controller, exception handler, services and repository use abstract methods to show the planned signatures. Implement methods in place, remove `abstract` from the completed class and register it with Spring when ready. No upload endpoints are active.
+`DocumentService` is a concrete Spring service with planned signatures in comments. The other scaffold classes with abstract methods remain unregistered. No upload endpoints are active.
 
 ## Local development
 
