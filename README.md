@@ -15,7 +15,7 @@ cp infra/.env.example .env
 chmod 600 .env
 ```
 
-For an existing checkout run `git submodule update --init` after pulling. Set distinct random hex values for `POSTGRES_PASSWORD`, `ADFONTES_DB_PASSWORD` and `ADFONTES_MIGRATION_PASSWORD` before first startup. Compose reads .env automatically. Database initialization runs once per volume. Changing passwords later also requires updating the roles in PostgreSQL.
+For an existing checkout run `git submodule update --init` after pulling. Set distinct random hex values for `POSTGRES_PASSWORD`, `ADFONTES_DB_PASSWORD` and `ADFONTES_MIGRATION_PASSWORD` before first startup. Database initialization runs once per volume. Changing passwords later also requires updating the roles in PostgreSQL.
 
 ```sh
 docker compose --env-file .env -f infra/compose.yaml up -d --wait db
@@ -28,7 +28,14 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :backend:bootRun
 
 Spring MVC runs on localhost port 8080. For independent frontend development run `cd frontend && npm ci && npm run dev` in another terminal. Vite serves port 5173 and proxies /api to 8080. The packaged app serves its own assets.
 
-Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Provider, embedding and storage variables are reserved and unused. No model credentials are needed.
+Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs can use `ADFONTES_DOCUMENT_STORAGE_PATH` from the environment. The document storage adapter is still pending. Provider and embedding variables are reserved. No model credentials are needed.
+
+If you use nvm, select the pinned Node and npm versions from the repository root before running Gradle.
+
+```sh
+nvm install "$(cat frontend/.nvmrc)"
+nvm use "$(cat frontend/.nvmrc)"
+```
 
 ## Verification and containers
 
