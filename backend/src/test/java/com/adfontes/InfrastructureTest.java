@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.adfontes.model.Document;
 import com.adfontes.model.DocumentVersion;
-import java.sql.Timestamp;
+import com.adfontes.repository.DocumentRepository;
 import java.time.Instant;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -15,7 +15,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -58,7 +57,7 @@ class InfrastructureTest {
   }
 
   @Test
-  void postgresPreservesVersionIdentityAndMetadata(@Autowired JdbcTemplate jdbc) {
+  void postgresPreservesVersionIdentityAndMetadata(@Autowired DocumentRepository documents) {
     var version =
         new DocumentVersion(
             UUID.randomUUID(),
@@ -69,30 +68,34 @@ class InfrastructureTest {
             3_000_000_000L,
             "ab".repeat(32),
             Instant.parse("2026-12-31T12:15:30.123456Z"));
-    jdbc.update("insert into documents (id) values (?)", version.documentId());
-    jdbc.update(
-        """
-        insert into document_versions
-          (id, document_id, version_number, original_filename, media_type, size_bytes, sha256, uploaded_at)
-        values (?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        version.id(),
-        version.documentId(),
-        version.number(),
-        version.originalFilename(),
-        version.mediaType(),
-        version.sizeBytes(),
-        version.sha256(),
-        Timestamp.from(version.uploadedAt()));
-    var restored =
-        jdbc.queryForObject(
-            """
-            select id, document_id, version_number as number, original_filename, media_type,
-                   size_bytes, sha256, uploaded_at from document_versions where id = ?
-            """,
-            DataClassRowMapper.newInstance(DocumentVersion.class),
-            version.id());
-    assertThat(Document.create(restored)).isEqualTo(Document.create(version));
+    documents.saveAndFlush(Document.create(version));
+
+    var restored = documents.findById(version.documentId()).orElseThrow();
+    assertThat(restored.id()).isEqualTo(version.documentId());
+    assertThat(restored.latestVersion()).usingRecursiveComparison().isEqualTo(version);
+
+    var second =
+        new DocumentVersion(
+            UUID.randomUUID(),
+            version.documentId(),
+            2,
+            "updated.pdf",
+            "application/pdf",
+            100,
+            "cd".repeat(32),
+            Instant.parse("2027-01-01T12:15:30Z"));
+    documents.saveAndFlush(restored.withNewVersion(second));
+
+    var revised = documents.findById(version.documentId()).orElseThrow();
+    assertThat(revised.versions())
+        .usingRecursiveFieldByFieldElementComparator()
+        .containsExactly(version, second);
+    assertThat(revised.latestVersion().id()).isEqualTo(second.id());
+    assertThat(documents.findAll())
+        .filteredOn(document -> document.id().equals(version.documentId()))
+        .singleElement()
+        .satisfies(document -> assertThat(document.latestVersion().id()).isEqualTo(second.id()));
+    assertThat(documents.findById(UUID.randomUUID())).isEmpty();
   }
 
   private static void insertVersion(JdbcTemplate jdbc, UUID documentId, int number, String digest) {

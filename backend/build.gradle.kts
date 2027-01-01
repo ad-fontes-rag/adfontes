@@ -13,7 +13,7 @@ dependencyLocking { lockAllConfigurations() }
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:${libs.versions.boot.get()}"))
     implementation(platform("org.springframework.ai:spring-ai-bom:${libs.versions.ai.get()}"))
-    for (starter in listOf("webmvc", "validation", "security", "actuator", "data-jdbc", "flyway")) {
+    for (starter in listOf("webmvc", "validation", "security", "actuator", "data-jpa", "flyway")) {
         implementation("org.springframework.boot:spring-boot-starter-$starter")
     }
     runtimeOnly("org.postgresql:postgresql")

@@ -8,6 +8,9 @@ spring:
       maximum-pool-size: ${ADFONTES_POOL_SIZE:8}
       minimum-idle: 1
       connection-timeout: 5000
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
   flyway:
     enabled: true
     user: adfontes_migration

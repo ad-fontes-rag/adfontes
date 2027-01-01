@@ -4,11 +4,17 @@ import com.adfontes.model.Document;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public abstract class DocumentRepository {
-  public abstract Optional<Document> findById(UUID documentId);
+@Repository
+public interface DocumentRepository extends JpaRepository<Document, UUID> {
+  @Override
+  @EntityGraph(attributePaths = "versions")
+  Optional<Document> findById(UUID id);
 
-  public abstract List<Document> findAll();
-
-  public abstract void save(Document document);
+  @Override
+  @EntityGraph(attributePaths = "versions")
+  List<Document> findAll();
 }

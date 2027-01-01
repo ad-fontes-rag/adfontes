@@ -38,10 +38,18 @@ class ArchitectureTest {
         .check(classes);
     noClasses()
         .that()
-        .resideInAnyPackage("..model..", "..exception..")
+        .resideInAPackage("..model..")
         .should()
         .dependOnClassesThat()
-        .resideOutsideOfPackages("java..", "com.adfontes.model..", "com.adfontes.exception..")
+        .resideOutsideOfPackages(
+            "java..", "jakarta.persistence..", "com.adfontes.model..", "com.adfontes.exception..")
+        .check(classes);
+    noClasses()
+        .that()
+        .resideInAPackage("..exception..")
+        .should()
+        .dependOnClassesThat()
+        .resideOutsideOfPackages("java..", "com.adfontes.exception..")
         .check(classes);
     slices().matching("com.adfontes.(*)..").should().beFreeOfCycles().check(classes);
   }
