@@ -36,16 +36,23 @@ tasks.jar { enabled = false }
 tasks.bootJar { archiveFileName = "adfontes.jar" }
 
 val web = rootProject.file("frontend")
-val npmCi = tasks.register<Exec>("npmCi") {
+// Resolve npm using the current build's PATH, even when the daemon predates an nvm switch.
+fun Exec.npm(vararg arguments: String) {
     workingDir(web)
-    commandLine("npm", "ci")
+    if (File.separator == "/") {
+        commandLine("/usr/bin/env", "npm", *arguments)
+    } else {
+        commandLine("cmd.exe", "/d", "/c", "npm.cmd", *arguments)
+    }
+}
+val npmCi = tasks.register<Exec>("npmCi") {
+    npm("ci")
     inputs.files(web.resolve("package.json"), web.resolve("package-lock.json"), web.resolve(".npmrc"))
     outputs.dir(web.resolve("node_modules"))
 }
 fun npmTask(script: String) = tasks.register<Exec>("web" + script.replace(":", "").replaceFirstChar { it.uppercase() }) {
     dependsOn(npmCi)
-    workingDir(web)
-    commandLine("npm", "run", script)
+    npm("run", script)
     inputs.files(fileTree(web) { exclude("node_modules/**", "dist/**") })
 }
 listOf("lint", "format:check", "typecheck", "test").forEach {
