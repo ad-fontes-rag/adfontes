@@ -2,6 +2,7 @@
 boot = "4.2.1"
 ai = "2.1.1"
 checkstyle = "14.6.0"
+jacoco = "0.8.16"
 googleJavaFormat = "2.0.0"
 [libraries]
 archunit = "com.tngtech.archunit:archunit-junit5:1.5.1"

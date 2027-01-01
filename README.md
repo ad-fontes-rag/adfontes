@@ -2,7 +2,7 @@
 
 From question to source.
 
-Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The ingestion, retrieval, generation and conversation packages are reserved for feature development.
+Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The ingestion domain models track immutable document versions. Upload, storage, parsing and query types are empty scaffolding.
 
 ## Local development
 
@@ -42,7 +42,7 @@ nvm use "$(cat frontend/.nvmrc)"
 [adfontes-infra](https://github.com/ad-fontes-rag/adfontes-infra) owns the Dockerfiles, Compose services, database provisioning, APISIX and deployment workflow. The `infra` submodule pins the revision used by the build and Testcontainers.
 
 - `./gradlew clean build` checks both projects and creates `backend/build/libs/adfontes.jar`. Use `java -jar backend/build/libs/adfontes.jar` with the exported database variables.
-- `./gradlew :backend:test` runs architecture and pgvector tests. In frontend, use `npm test`, `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build`.
+- `./gradlew :backend:test` runs model, architecture and PostgreSQL integration tests. `./gradlew :backend:check` requires at least 80% combined backend line coverage. See `backend/build/reports/jacoco/test/html/index.html`. In frontend, use `npm test`, `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build`.
 - `docker compose --env-file .env -f infra/compose.yaml up --build --wait` runs the stack. Stop host processes using the same ports first. Check /actuator/health/readiness or /actuator/health/liveness. Other management endpoints are denied. `docker compose --env-file .env -f infra/compose.yaml down` retains data.
 - With Google Chrome installed, after the full build run `docker build -f infra/Dockerfile -t adfontes:verify . && infra/verify.sh adfontes:verify` to test an isolated stack. CI rejects secrets and fixable high or critical vulnerabilities.
 

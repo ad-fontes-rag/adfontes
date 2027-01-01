@@ -1,5 +1,6 @@
 plugins {
     java
+    jacoco
     checkstyle
     alias(libs.plugins.boot)
     alias(libs.plugins.spotless)
@@ -69,3 +70,25 @@ tasks.bootJar { from(webResources) { into("BOOT-INF/classes") } }
 tasks.test {
     inputs.dir(rootProject.file("infra/postgres/init"))
 }
+
+jacoco { toolVersion = libs.versions.jacoco.get() }
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.jacocoTestReport)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+tasks.check { dependsOn(tasks.jacocoTestCoverageVerification) }
