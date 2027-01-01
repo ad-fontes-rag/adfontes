@@ -2,8 +2,8 @@ package com.adfontes;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.adfontes.ingestion.domain.model.Document;
-import com.adfontes.ingestion.domain.model.DocumentVersion;
+import com.adfontes.model.Document;
+import com.adfontes.model.DocumentVersion;
 import java.time.Instant;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;

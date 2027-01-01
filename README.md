@@ -2,7 +2,11 @@
 
 From question to source.
 
-Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The ingestion domain models track immutable document versions. Upload, storage, parsing and query types are empty scaffolding.
+Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The Java models track immutable document versions. Upload, storage, parsing and queries are still scaffolding.
+
+## Backend layout
+
+Under `backend/src/main/java/com/adfontes`, follow the flow `controller → service → repository`. Controllers handle HTTP requests and responses, services coordinate operations, and repositories handle database access. File storage and parsing live in their own services. Use `dto` for request and response data, `model` for document rules, `exception` for application errors and `config` for Spring configuration.
 
 ## Local development
 
@@ -28,7 +32,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :backend:bootRun
 
 Spring MVC runs on localhost port 8080. For independent frontend development run `cd frontend && npm ci && npm run dev` in another terminal. Vite serves port 5173 and proxies /api to 8080. The packaged app serves its own assets.
 
-Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs can use `ADFONTES_DOCUMENT_STORAGE_PATH` from the environment. The document storage adapter is still pending. Provider and embedding variables are reserved. No model credentials are needed.
+Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs can use `ADFONTES_DOCUMENT_STORAGE_PATH` from the environment. Provider and embedding variables are reserved. No model credentials are needed.
 
 If you use nvm, select the pinned Node and npm versions from the repository root before running Gradle.
 
