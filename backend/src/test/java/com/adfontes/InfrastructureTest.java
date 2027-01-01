@@ -6,11 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.adfontes.model.Document;
 import com.adfontes.model.DocumentVersion;
 import com.adfontes.repository.DocumentRepository;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,6 +30,7 @@ import org.testcontainers.utility.MountableFile;
     useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 @ActiveProfiles("test")
 class InfrastructureTest {
+  @TempDir static Path storage;
   static final String APP = UUID.randomUUID().toString();
   static final String MIGRATION = UUID.randomUUID().toString();
   static final PostgreSQLContainer DB =
@@ -46,6 +49,7 @@ class InfrastructureTest {
             MountableFile.forHostPath("../infra/postgres/init/01-roles.sql"),
             "/docker-entrypoint-initdb.d/01-roles.sql")
         .start();
+    properties.add("adfontes.storage.path", () -> storage.resolve("documents").toString());
     properties.add("spring.datasource.url", DB::getJdbcUrl);
     properties.add("spring.datasource.password", () -> APP);
     properties.add("spring.flyway.password", () -> MIGRATION);

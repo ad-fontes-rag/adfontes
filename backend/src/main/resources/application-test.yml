@@ -1,1 +1,3 @@
 logging.level.root: WARN
+
+adfontes.storage.path: ${java.io.tmpdir}/adfontes-${random.uuid}/documents
