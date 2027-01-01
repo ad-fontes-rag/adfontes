@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          submodules: true
           persist-credentials: false
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -53,8 +54,8 @@ jobs:
         env:
           BUILDX_METADATA_PROVENANCE: max
         run: |
-          docker buildx build --load --metadata-file "$RUNNER_TEMP/build.json" -t adfontes:verify .
-          infrastructure/verify.sh adfontes:verify
+          docker buildx build -f infra/Dockerfile --load --metadata-file "$RUNNER_TEMP/build.json" -t adfontes:verify .
+          infra/verify.sh adfontes:verify
           trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 adfontes-gateway:verify
           docker save adfontes:verify -o "$RUNNER_TEMP/image.tar"
           cd "$RUNNER_TEMP"

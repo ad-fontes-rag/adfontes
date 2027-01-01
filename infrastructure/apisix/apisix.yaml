@@ -1,8 +1,0 @@
-routes:
-  - id: adfontes
-    uri: /*
-    upstream:
-      type: roundrobin
-      nodes:
-        "app:8080": 1
-#END
