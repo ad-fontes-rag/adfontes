@@ -1,5 +1,6 @@
 package com.adfontes.ingestion.domain.model;
 
+import com.adfontes.ingestion.domain.exception.DuplicateDocumentException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -29,7 +30,7 @@ public record Document(UUID id, List<DocumentVersion> versions) {
         throw new IllegalArgumentException("Version ID already exists");
       }
       if (!checksums.add(version.sha256())) {
-        throw new IllegalArgumentException("This document already contains the uploaded content");
+        throw new DuplicateDocumentException(id, version.number());
       }
       expectedNumber++;
     }
