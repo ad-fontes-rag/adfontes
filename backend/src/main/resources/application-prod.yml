@@ -4,3 +4,5 @@ spring.web.error:
   include-message: never
   include-binding-errors: never
   include-exception: false
+
+adfontes.storage.path: ${ADFONTES_DOCUMENT_STORAGE_PATH:/var/lib/adfontes/documents}

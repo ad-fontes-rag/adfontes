@@ -40,3 +40,5 @@ management:
     probes.enabled: true
     group.readiness.include: readinessState,db
   prometheus.metrics.export.enabled: true
+
+adfontes.storage.path: ${ADFONTES_DOCUMENT_STORAGE_PATH:${user.home}/.adfontes/documents}
