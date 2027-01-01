@@ -2,7 +2,13 @@
 
 From question to source.
 
-Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The ingestion domain models track immutable document versions. Upload, storage, parsing and query types are empty scaffolding.
+Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The Java models track immutable document versions. Upload, storage, parsing and queries are still scaffolding.
+
+## Backend layout
+
+Under `backend/src/main/java/com/adfontes`, follow the flow `controller → service → repository`. Controllers handle HTTP requests and responses, services coordinate operations, and repositories handle database access. File storage and parsing live in their own services. Use `dto` for request and response data, `model` for document rules, `exception` for application errors and `config` for Spring configuration.
+
+`DocumentService` is a Spring service whose unfinished methods return `null`. The other scaffold classes with abstract methods remain unregistered. No upload endpoints are active.
 
 ## Local development
 
@@ -28,7 +34,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :backend:bootRun
 
 Spring MVC runs on localhost port 8080. For independent frontend development run `cd frontend && npm ci && npm run dev` in another terminal. Vite serves port 5173 and proxies /api to 8080. The packaged app serves its own assets.
 
-Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs can use `ADFONTES_DOCUMENT_STORAGE_PATH` from the environment. The document storage adapter is still pending. Provider and embedding variables are reserved. No model credentials are needed.
+Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs can use `ADFONTES_DOCUMENT_STORAGE_PATH` from the environment. Provider and embedding variables are reserved. No model credentials are needed.
 
 If you use nvm, select the pinned Node and npm versions from the repository root before running Gradle.
 
@@ -36,6 +42,14 @@ If you use nvm, select the pinned Node and npm versions from the repository root
 nvm install "$(cat frontend/.nvmrc)"
 nvm use "$(cat frontend/.nvmrc)"
 ```
+
+## Database migrations
+
+Spring Boot runs Flyway on startup against the application database. The infrastructure bootstrap provisions pgvector and both roles. Flyway owns `public.flyway_schema_history` as `adfontes_migration`. The application connects as `adfontes_app`.
+
+`V1__create_documents.sql` creates `documents` and `document_versions`. Insert the document and its first version in one transaction. Supply UUIDs and lowercase SHA-256 digests. Versions are append-only and numbered consecutively from 1 per document. Add the next migration under `backend/src/main/resources/db/migration/` as `V2__description.sql`. Grant only required table and sequence privileges to `adfontes_app` in each migration. Keep applied files immutable and use a new version for corrections. Plan backward-compatible changes because rolling back the app image leaves the database in place.
+
+Run `./gradlew :backend:test` to migrate a fresh pgvector database and verify a second run has nothing to apply. The test-only role check stays out of the JAR. Startup rejects invalid migration names and checksum mismatches. Automatic baselining and clean are disabled.
 
 ## Verification and containers
 
