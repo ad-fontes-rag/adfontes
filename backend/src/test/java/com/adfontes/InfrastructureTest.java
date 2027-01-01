@@ -6,6 +6,7 @@ import com.adfontes.ingestion.domain.model.Document;
 import com.adfontes.ingestion.domain.model.DocumentVersion;
 import java.time.Instant;
 import java.util.UUID;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +86,15 @@ class InfrastructureTest {
   }
 
   @Test
+  void flywayAppliesTestMigrationOnceAtStartup(@Autowired Flyway flyway) {
+    assertThat(flyway.info().applied())
+        .extracting(migration -> migration.getScript())
+        .contains("R__verify_migration_role.sql");
+    flyway.validate();
+    assertThat(flyway.migrate().migrationsExecuted).isZero();
+  }
+
+  @Test
   void databasePermissions(@Autowired JdbcTemplate jdbc) {
     assertThat(jdbc.queryForObject("select current_user", String.class)).isEqualTo("adfontes_app");
     assertThat(
@@ -93,7 +103,8 @@ class InfrastructureTest {
                 select not rolsuper and not rolcreatedb and not rolcreaterole
                   and not has_schema_privilege('public','create')
                   and not has_database_privilege(current_database(),'create,temp')
-                  and not has_table_privilege('flyway_schema_history','insert,update,delete')
+                  and not has_table_privilege('public.flyway_schema_history',
+                    'select,insert,update,delete,truncate,references,trigger')
                 from pg_roles where rolname=current_user
                 """,
                 Boolean.class))
@@ -104,8 +115,8 @@ class InfrastructureTest {
         .isEqualTo("1.0.0");
     assertThat(
             jdbc.queryForList(
-                "select tablename from pg_tables where schemaname='public' and tableowner='adfontes_migration'",
+                "select tableowner from pg_tables where schemaname='public' and tablename='flyway_schema_history'",
                 String.class))
-        .containsExactly("flyway_schema_history");
+        .containsExactly("adfontes_migration");
   }
 }

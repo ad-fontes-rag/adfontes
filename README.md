@@ -37,6 +37,14 @@ nvm install "$(cat frontend/.nvmrc)"
 nvm use "$(cat frontend/.nvmrc)"
 ```
 
+## Database migrations
+
+Spring Boot runs Flyway on startup against the application database. The infrastructure bootstrap provisions pgvector and both roles. Flyway owns `public.flyway_schema_history` as `adfontes_migration`. The application connects as `adfontes_app`.
+
+Add versioned SQL under `backend/src/main/resources/db/migration/` starting with `V1__description.sql`. Grant only required table and sequence privileges to `adfontes_app` in each migration. Keep applied files immutable and use a new version for corrections. Plan backward-compatible changes because rolling back the app image leaves the database in place.
+
+Run `./gradlew :backend:test` to migrate a fresh pgvector database and verify a second run has nothing to apply. The test-only role check stays out of the JAR. Startup rejects invalid migration names and checksum mismatches. Automatic baselining and clean are disabled.
+
 ## Verification and containers
 
 [adfontes-infra](https://github.com/ad-fontes-rag/adfontes-infra) owns the Dockerfiles, Compose services, database provisioning, APISIX and deployment workflow. The `infra` submodule pins the revision used by the build and Testcontainers.

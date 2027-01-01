@@ -12,7 +12,16 @@ spring:
     enabled: true
     user: adfontes_migration
     password: ${ADFONTES_MIGRATION_PASSWORD}
+    locations: classpath:db/migration
+    fail-on-missing-locations: true
+    default-schema: public
+    create-schemas: false
+    validate-migration-naming: true
+    validate-on-migrate: true
+    baseline-on-migrate: false
+    out-of-order: false
     clean-disabled: true
+  sql.init.mode: never
   ai.vectorstore.pgvector.initialize-schema: false
   lifecycle.timeout-per-shutdown-phase: 20s
   servlet.multipart:
