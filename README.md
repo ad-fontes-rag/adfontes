@@ -47,7 +47,7 @@ nvm use "$(cat frontend/.nvmrc)"
 
 Spring Boot runs Flyway on startup against the application database. The infrastructure bootstrap provisions pgvector and both roles. Flyway owns `public.flyway_schema_history` as `adfontes_migration`. The application connects as `adfontes_app`.
 
-Add versioned SQL under `backend/src/main/resources/db/migration/` starting with `V1__description.sql`. Grant only required table and sequence privileges to `adfontes_app` in each migration. Keep applied files immutable and use a new version for corrections. Plan backward-compatible changes because rolling back the app image leaves the database in place.
+`V1__create_documents.sql` creates `documents` and `document_versions`. Insert the document and its first version in one transaction. Supply UUIDs and lowercase SHA-256 digests. Versions are append-only and numbered consecutively from 1 per document. Add the next migration under `backend/src/main/resources/db/migration/` as `V2__description.sql`. Grant only required table and sequence privileges to `adfontes_app` in each migration. Keep applied files immutable and use a new version for corrections. Plan backward-compatible changes because rolling back the app image leaves the database in place.
 
 Run `./gradlew :backend:test` to migrate a fresh pgvector database and verify a second run has nothing to apply. The test-only role check stays out of the JAR. Startup rejects invalid migration names and checksum mismatches. Automatic baselining and clean are disabled.
 

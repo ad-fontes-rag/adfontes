@@ -1,9 +1,11 @@
 package com.adfontes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.adfontes.model.Document;
 import com.adfontes.model.DocumentVersion;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -11,6 +13,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -65,31 +69,96 @@ class InfrastructureTest {
             3_000_000_000L,
             "ab".repeat(32),
             Instant.parse("2026-12-31T12:15:30.123456Z"));
-    // Exercise PostgreSQL type conversions without provisioning business tables.
+    jdbc.update("insert into documents (id) values (?)", version.documentId());
+    jdbc.update(
+        """
+        insert into document_versions
+          (id, document_id, version_number, original_filename, media_type, size_bytes, sha256, uploaded_at)
+        values (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        version.id(),
+        version.documentId(),
+        version.number(),
+        version.originalFilename(),
+        version.mediaType(),
+        version.sizeBytes(),
+        version.sha256(),
+        Timestamp.from(version.uploadedAt()));
     var restored =
         jdbc.queryForObject(
             """
-            select ?::uuid as id, ?::uuid as document_id, ?::integer as number,
-                   ?::text as original_filename, ?::text as media_type, ?::bigint as size_bytes,
-                   ?::text as sha256, ?::timestamptz as uploaded_at
+            select id, document_id, version_number as number, original_filename, media_type,
+                   size_bytes, sha256, uploaded_at from document_versions where id = ?
             """,
             DataClassRowMapper.newInstance(DocumentVersion.class),
-            version.id(),
-            version.documentId(),
-            version.number(),
-            version.originalFilename(),
-            version.mediaType(),
-            version.sizeBytes(),
-            version.sha256(),
-            version.uploadedAt().toString());
+            version.id());
     assertThat(Document.create(restored)).isEqualTo(Document.create(version));
   }
 
+  private static void insertVersion(JdbcTemplate jdbc, UUID documentId, int number, String digest) {
+    jdbc.update(
+        """
+        insert into document_versions
+          (id, document_id, version_number, original_filename, media_type, size_bytes, sha256)
+        values (?, ?, ?, 'file.pdf', 'application/pdf', 1, ?)
+        """,
+        UUID.randomUUID(),
+        documentId,
+        number,
+        digest);
+  }
+
   @Test
-  void flywayAppliesTestMigrationOnceAtStartup(@Autowired Flyway flyway) {
+  void versionsAreConsecutiveAndUniqueWithinEachDocument(@Autowired JdbcTemplate jdbc) {
+    var first = UUID.randomUUID();
+    var second = UUID.randomUUID();
+    var a = "a".repeat(64);
+    var b = "b".repeat(64);
+    assertThatThrownBy(() -> insertVersion(jdbc, first, 1, a))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    jdbc.update("insert into documents (id) values (?), (?)", first, second);
+    assertThatThrownBy(() -> insertVersion(jdbc, first, 0, a))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(() -> insertVersion(jdbc, first, 2, a))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    insertVersion(jdbc, first, 1, a);
+    insertVersion(jdbc, second, 1, a);
+    assertThatThrownBy(() -> insertVersion(jdbc, first, 1, b))
+        .isInstanceOf(DuplicateKeyException.class);
+    assertThatThrownBy(() -> insertVersion(jdbc, first, 2, a))
+        .isInstanceOf(DuplicateKeyException.class);
+    insertVersion(jdbc, first, 2, b);
+    assertThatThrownBy(() -> insertVersion(jdbc, second, 3, b))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void rejectsInvalidVersionMetadata(@Autowired JdbcTemplate jdbc) {
+    var id = UUID.randomUUID();
+    jdbc.update("insert into documents (id) values (?)", id);
+    var digest = "a".repeat(64);
+    assertThatThrownBy(() -> insertVersion(jdbc, id, 1, "bad"))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    String sql =
+        """
+        insert into document_versions
+          (id, document_id, version_number, original_filename, media_type, size_bytes, sha256)
+        values (?, ?, 1, ?, ?, ?, ?)
+        """;
+    assertThatThrownBy(
+            () -> jdbc.update(sql, UUID.randomUUID(), id, "file", "text/plain", 0, digest))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(() -> jdbc.update(sql, UUID.randomUUID(), id, "  ", "text/plain", 1, digest))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(() -> jdbc.update(sql, UUID.randomUUID(), id, "file", null, 1, digest))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void flywayAppliesMigrationsOnceAtStartup(@Autowired Flyway flyway) {
     assertThat(flyway.info().applied())
         .extracting(migration -> migration.getScript())
-        .contains("R__verify_migration_role.sql");
+        .contains("V1__create_documents.sql", "R__verify_migration_role.sql");
     flyway.validate();
     assertThat(flyway.migrate().migrationsExecuted).isZero();
   }
@@ -103,6 +172,8 @@ class InfrastructureTest {
                 select not rolsuper and not rolcreatedb and not rolcreaterole
                   and not has_schema_privilege('public','create')
                   and not has_database_privilege(current_database(),'create,temp')
+                  and not has_table_privilege('public.documents','update,delete,truncate')
+                  and not has_table_privilege('public.document_versions','update,delete,truncate')
                   and not has_table_privilege('public.flyway_schema_history',
                     'select,insert,update,delete,truncate,references,trigger')
                 from pg_roles where rolname=current_user
