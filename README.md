@@ -2,7 +2,7 @@
 
 From question to source.
 
-Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The Java models track immutable document versions. Upload, storage, parsing and queries are still scaffolding.
+Ad Fontes means “to the sources.” This Java retrieval-augmented generation (RAG) project aims to let readers open the exact passages supporting an answer. The scaffold serves a heading. The Java models track immutable document versions. File storage supports streaming writes, reads and rollback cleanup. Upload, parsing and query workflows are still scaffolding.
 
 ## Backend layout
 
@@ -34,7 +34,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :backend:bootRun
 
 Spring MVC runs on localhost port 8080. For independent frontend development run `cd frontend && npm ci && npm run dev` in another terminal. Vite serves port 5173 and proxies /api to 8080. The packaged app serves its own assets.
 
-Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs default to `~/.adfontes/documents`. The `ADFONTES_DOCUMENT_STORAGE_PATH` override in the example environment uses `./data/documents` relative to the application working directory. The test profile uses an isolated path under the JVM temporary directory. Storage operations are still placeholders. Provider and embedding variables are reserved. No model credentials are needed.
+Port, pool and upload settings are in infra/.env.example. Containers set `ADFONTES_DB_HOST` internally. Compose mounts a persistent document volume at `/var/lib/adfontes/documents`. Host runs default to `~/.adfontes/documents`. The `ADFONTES_DOCUMENT_STORAGE_PATH` override in the example environment uses `./data/documents` relative to the application working directory. The test profile uses an isolated path under the JVM temporary directory. Each version is stored at `{documentId}/{versionId}/content` under the configured directory. Provider and embedding variables are reserved. No model credentials are needed.
 
 If you use nvm, select the pinned Node and npm versions from the repository root before running Gradle.
 
